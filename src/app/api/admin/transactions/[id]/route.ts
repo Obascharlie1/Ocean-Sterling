@@ -31,7 +31,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const isRevertToPending = status === 'Pending' && tx.status === 'Completed' && tx.type === 'Deposit'
   // Allow marking a completed transaction as failed
   const isMarkFailed = status === 'Failed' && tx.status === 'Completed'
-  if (tx.status !== 'Pending' && !isRevertToPending && !isMarkFailed) return NextResponse.json({ error: 'Transaction already resolved' }, { status: 400 })
+  // Allow reverting from failed to pending
+  const isRevertFromFailed = (status === 'Pending' || status === 'Completed') && tx.status === 'Failed'
+  if (tx.status !== 'Pending' && !isRevertToPending && !isMarkFailed && !isRevertFromFailed) return NextResponse.json({ error: 'Transaction already resolved' }, { status: 400 })
 
   // Update transaction status
   const { error: updateErr } = await admin
@@ -69,6 +71,16 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       await createNotification(tx.user_id, 'Deposit Failed', `Your deposit of ${fmt(tx.amount)} via ${tx.method} failed to process. The funds have been returned to your source. Please contact support if you have questions.`, 'error')
     } else {
       await createNotification(tx.user_id, 'Withdrawal Failed', `Your withdrawal of ${fmt(tx.amount)} via ${tx.method} failed to process. The funds remain in your account. Please contact support for assistance.`, 'error')
+    }
+  }
+
+  // If reverting from failed back to completed, resend the approval notification
+  if (status === 'Completed' && tx.status === 'Failed') {
+    const fmt = (n: number) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    if (tx.type === 'Deposit') {
+      await createNotification(tx.user_id, 'Deposit Approved', `Your deposit of ${fmt(tx.amount)} via ${tx.method} has been approved and credited to your account.`, 'success')
+    } else {
+      await createNotification(tx.user_id, 'Withdrawal Approved', `Your withdrawal of ${fmt(tx.amount)} via ${tx.method} is being processed and will arrive within 1–3 business days.`, 'success')
     }
   }
 
