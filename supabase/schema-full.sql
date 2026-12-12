@@ -54,7 +54,7 @@ create table if not exists public.transactions (
   type       text not null check (type in ('Deposit','Withdrawal')),
   amount     numeric(15,2) not null check (amount > 0),
   method     text not null,
-  status     text default 'Pending' check (status in ('Pending','Completed','Rejected')),
+  status     text default 'Pending' check (status in ('Pending','Completed','Rejected','Failed')),
   note       text,
   receipt_url text,
   created_at timestamptz default now()
