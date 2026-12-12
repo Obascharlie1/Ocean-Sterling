@@ -70,6 +70,7 @@ function statusPill(s: string) {
   if (s === 'Completed') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400'
   if (s === 'Pending')   return 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400'
   if (s === 'Rejected')  return 'bg-brand-primary/10 text-brand-primary'
+  if (s === 'Failed')    return 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400'
   return ''
 }
 
@@ -235,7 +236,7 @@ export default function AdminUserDetailPage() {
     }
   }
 
-  async function handleTxAction(txId: string, status: 'Completed' | 'Rejected') {
+  async function handleTxAction(txId: string, status: 'Completed' | 'Rejected' | 'Failed') {
     setTxLoading(txId)
     const res = await fetch(`/api/admin/transactions/${txId}`, {
       method: 'PATCH',
@@ -795,6 +796,15 @@ export default function AdminUserDetailPage() {
                               {txLoading === tx.id ? <Loader2 size={12} className="animate-spin" /> : <><RotateCcw size={12} /> Pending</>}
                             </button>
                           )}
+                          {tx.status === 'Completed' && (
+                            <button
+                              onClick={() => handleTxAction(tx.id, 'Failed')}
+                              disabled={txLoading === tx.id}
+                              className="flex items-center gap-1 px-2.5 py-1.5 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-xs font-semibold hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors whitespace-nowrap disabled:opacity-50"
+                            >
+                              {txLoading === tx.id ? <Loader2 size={12} className="animate-spin" /> : <><XCircle size={12} /> Mark Failed</>}
+                            </button>
+                          )}
                           {tx.receipt_url && (
                             <button
                               onClick={async () => {
@@ -874,6 +884,12 @@ export default function AdminUserDetailPage() {
                       <button onClick={() => handleTxRevert(tx.id)} disabled={txLoading === tx.id}
                         className="flex items-center gap-1 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-xs font-semibold hover:bg-amber-100 transition-colors disabled:opacity-50">
                         <RotateCcw size={12} /> Set Pending
+                      </button>
+                    )}
+                    {tx.status === 'Completed' && (
+                      <button onClick={() => handleTxAction(tx.id, 'Failed')} disabled={txLoading === tx.id}
+                        className="flex items-center gap-1 px-3 py-2 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50">
+                        {txLoading === tx.id ? <Loader2 size={12} className="animate-spin" /> : <><XCircle size={12} /> Mark Failed</>}
                       </button>
                     )}
                     {confirmTxDel === tx.id ? (

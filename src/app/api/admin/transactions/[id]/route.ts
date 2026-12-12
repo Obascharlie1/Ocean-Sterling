@@ -29,7 +29,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
   // Allow reverting a completed deposit back to pending
   const isRevertToPending = status === 'Pending' && tx.status === 'Completed' && tx.type === 'Deposit'
-  if (tx.status !== 'Pending' && !isRevertToPending) return NextResponse.json({ error: 'Transaction already resolved' }, { status: 400 })
+  // Allow marking a completed transaction as failed
+  const isMarkFailed = status === 'Failed' && tx.status === 'Completed'
+  if (tx.status !== 'Pending' && !isRevertToPending && !isMarkFailed) return NextResponse.json({ error: 'Transaction already resolved' }, { status: 400 })
 
   // Update transaction status
   const { error: updateErr } = await admin
@@ -58,6 +60,15 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       await createNotification(tx.user_id, 'Deposit Rejected', `Your deposit of ${fmt(tx.amount)} via ${tx.method} was not approved. Please contact support for assistance.`, 'error')
     } else {
       await createNotification(tx.user_id, 'Withdrawal Rejected', `Your withdrawal of ${fmt(tx.amount)} via ${tx.method} was rejected. Please contact support if you have questions.`, 'error')
+    }
+  }
+
+  if (status === 'Failed') {
+    const fmt = (n: number) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    if (tx.type === 'Deposit') {
+      await createNotification(tx.user_id, 'Deposit Failed', `Your deposit of ${fmt(tx.amount)} via ${tx.method} failed to process. The funds have been returned to your source. Please contact support if you have questions.`, 'error')
+    } else {
+      await createNotification(tx.user_id, 'Withdrawal Failed', `Your withdrawal of ${fmt(tx.amount)} via ${tx.method} failed to process. The funds remain in your account. Please contact support for assistance.`, 'error')
     }
   }
 
