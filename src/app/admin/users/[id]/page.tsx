@@ -246,6 +246,9 @@ export default function AdminUserDetailPage() {
     if (res.ok) {
       // Refresh profile + transactions
       await load()
+    } else {
+      const json = await res.json()
+      setActionError(json?.error ?? 'Failed to update transaction.')
     }
     setTxLoading(null)
   }
